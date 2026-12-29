@@ -20,7 +20,7 @@ export const layouts = {
     // Turned by dragging and entered by clicking a screen, instead of scrolling.
     turn: true,
     // Turns around the middle of what you see. The chairs stand towards one end, so that is 20 cm from the tables' own middle.
-    far: { pos: [-7.45, 4.03, 7.15], look: [-0.2, 0.62, 0], fov: 35 },
+    far: { pos: [-6.64, 3.65, 6.35], look: [-0.2, 0.62, 0], fov: 35 },
     portrait: {
       far: { pos: [-8.28, 4.52, 8.0], look: [-0.2, 0.62, 0], fov: 48 },
     },
