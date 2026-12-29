@@ -3,7 +3,7 @@
 // A pose is { a, r, y, lx, ly, lz, fov, up }: angle, distance and height around the middle of the scene,
 // the point the camera looks at, the lens, and how far the picture is moved up in the window. Mixing two poses goes round the tables, never through them.
 import * as THREE from 'three';
-import { clamp, smoothstep } from '../../src/utils/progress.js';
+import { clamp, smoothstep } from '../utils/progress.js';
 
 const TURN = Math.PI * 2;
 const LOW = 0.09; // how far the view tilts, in radians above the floor
@@ -50,7 +50,7 @@ export function createTurn() {
   });
   const goal = (to = at) => (to === null ? turning() : { ...stops[to].pose });
 
-  // New stops, after a resize or a new layout. `reset` goes back to the opening view.
+  // New stops, after a resize. `reset` goes back to the opening view.
   function fit([far, ...others], aspect, reset) {
     opening = far;
     middle = far.look;

@@ -1,4 +1,4 @@
-// The tables of the white scene, with real materials and fine shapes.
+// The shapes and materials of the tables, chairs and everything on them.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cyl, group, mat, plane, rod } from './kit.js';
@@ -308,7 +308,7 @@ export function realParts({ T, width, depth, spec, mainX, main, second, curved, 
     group([mouse(spec.keys[1])], [mainX + 0.29 + hand[0], T + 0.003, 0.2 + hand[1]], hand[2]),
     group([ownMaterials(chair(seat))], [seat.x, 0, seat.z]),
     ...(curved ? [curvedMonitor(curved, screens.main)] : [monitor(main.w, main.h, screens.main, main), monitor(second.w, second.h, screens.second, second)]),
-    group([spec.bag ? at(backpack(BAGS[spec.bag.cloth]), [0, bag.lying ? 0.13 : 0, 0], [bag.lying ? -Math.PI / 2 : 0, 0, 0]) : drawers()], [bag.x, 0, bag.z], bag.ry),
+    group([spec.bag ? at(backpack(BAGS[spec.bag]), [0, bag.lying ? 0.13 : 0, 0], [bag.lying ? -Math.PI / 2 : 0, 0, 0]) : drawers()], [bag.x, 0, bag.z], bag.ry),
     group([spec.laptop.standing ? standingLaptop(initials) : laptop(initials)], [spec.laptop.x, T, spec.laptop.z], spec.laptop.ry),
     // A shelf that lifts the monitors.
     ...(spec.riser ? [

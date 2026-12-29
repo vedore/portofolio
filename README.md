@@ -1,11 +1,15 @@
-# Microscope Portfolio
+# João Vedor's Portfolio
 
-João Vedor's interactive portfolio. You start in front of a 3D microscope,
-scroll into its lens, and browse four "specimens" inside the scope: About,
-Projects, Skills, and Contact. Opening one shows its full-screen detail page.
+Two interactive 3D pages with the same four sections: About, Projects, Skills,
+and Contact.
+
+- `/` (Software Engineer): four work tables. Drag to turn them, click a screen
+  to go to its table, click again to open its page.
+- `/bio` (Bioinformatics): a microscope. Scroll into its lens and browse the
+  sections as "specimens". The glass globe on the About table leads here.
 
 It is a frontend-only site built with React, Vite, Tailwind CSS, and Three.js
-(through React Three Fiber). There is no backend, database, or router.
+(through React Three Fiber on `/bio`). There is no backend, database, or router.
 
 ## Run it
 
@@ -24,13 +28,18 @@ node --test       # unit tests
 | To change | Edit |
 | --- | --- |
 | Text, projects, skills, links, CV, announcement | `src/data/ScopeViewSections.data.js` |
-| Hero headline and intro | `src/App.jsx` |
-| Camera path | `src/config/cameraPath.js` |
-| Scroll and transition timing | `src/config/scopeTiming.js` |
-| Microscope materials and bench | `src/config/sceneAppearance.js` |
+| `/`: name, job, title | `index.html` |
+| `/`: where the tables stand, opening view | `src/soft/layout.js` |
+| `/`: what is on and around each table | `src/soft/desk.js` |
+| `/`: turning speed and camera flights | `src/soft/turn.js` |
+| `/`: font | `src/soft/font.js` |
+| `/bio`: hero headline and intro | `src/App.jsx` |
+| `/bio`: camera path | `src/config/cameraPath.js` |
+| `/bio`: scroll and transition timing | `src/config/scopeTiming.js` |
+| `/bio`: microscope materials and bench | `src/config/sceneAppearance.js` |
 | Images, 3D model, PDF | `public/` |
 
-To tune the camera by hand, put `VITE_ENABLE_ORBIT=true` in `.env.local` and
+To tune the `/bio` camera by hand, put `VITE_ENABLE_ORBIT=true` in `.env.local` and
 restart the dev server. This enables orbit controls.
 
 ## Track work

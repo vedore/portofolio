@@ -1,8 +1,13 @@
 # AGENTS.md
 
-João Vedor's frontend-only portfolio: a scroll-driven Three.js microscope scene
-that leads into a circular "scope" carousel with detail pages. See `README.md`
-for setup and where to edit content.
+João Vedor's frontend-only portfolio, two HTML pages built by Vite:
+
+- `/` (`index.html`, `src/soft/`): four tables in plain Three.js, turned by
+  dragging and entered by clicking.
+- `/bio` (`bio/index.html`, `src/main.jsx`): a scroll-driven microscope scene in
+  React that leads into a circular "scope" carousel with detail pages.
+
+See `README.md` for setup and where to edit content.
 
 React 19 (plain JavaScript), Vite 7, Tailwind CSS 3, React Three Fiber/Drei, npm.
 There is no backend, router, lint, typecheck, CI, or deployment config. Do not
@@ -16,10 +21,21 @@ node --test
 ```
 
 Both must pass after source changes. For interaction work, also check by hand on
-desktop and mobile: hero, scrolling, direct navigation, arrow keys, scope arrows,
-scroll meter, and opening/closing a detail page.
+desktop and mobile. `/`: dragging, table clicks, menu, Back, arrow keys, Escape,
+globe, and opening/closing a page. `/bio`: hero, scrolling, direct navigation,
+arrow keys, scope arrows, scroll meter, and opening/closing a detail page.
 
-## How it works
+## How `/` works
+
+1. `src/soft/main.js` builds the scene, draws it, and handles pointer, keyboard,
+   and menu. It draws only when something changes.
+2. `turn.js` is the camera; `stops.js` works out where it rests from `layout.js`.
+3. `desk.js` says what is on each table, `real.js` makes the shapes, and
+   `screens.js` paints the monitors.
+4. The second click on a screen lazy-loads `pages.jsx`, which shows the same
+   `SectionPage` as `/bio`.
+
+## How `/bio` works
 
 1. `src/App.jsx` owns the scroll container, hero, keyboard navigation, and modal
    state. The body does not scroll; the container does.
@@ -49,6 +65,16 @@ Pure math lives in `src/utils/`, with tests beside it.
 
 ## Rules
 
+- Do not commit `dist/`, `node_modules/`, or `.env*`.
+
+For `/`:
+
+- Without WebGL2 it sends the visitor to `/bio/`, which has a fallback.
+- Chairs share no material with the tables: the name covers chairs, not tables.
+- Keep keyboard support, `prefers-reduced-motion`, and the DPR limits.
+
+For `/bio`:
+
 - Scroll through `scrollContainerRef`, never `window.scrollTo`.
 - Keep `frameloop="demand"`. Anything animated must call `invalidate()` while it
   needs frames.
@@ -64,7 +90,6 @@ Pure math lives in `src/utils/`, with tests beside it.
   meter is a slider), visible focus styles, and `prefers-reduced-motion`.
 - `VITE_ENABLE_ORBIT=true` swaps `ScrollCamera` for `CameraTuner`. It is the only
   environment variable. Outside that mode, `c` logs the camera position.
-- Do not commit `dist/`, `node_modules/`, or `.env*`.
 
 Timing is coupled: changing `cameraPath.js`, `scopeTiming.js`, `ScrollCamera`,
 `LensTransition`, `ScopeView`, or the scroll hooks usually shifts the others, so

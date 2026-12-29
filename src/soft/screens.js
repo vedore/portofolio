@@ -2,7 +2,7 @@
 // each one opens: a section from the site's own data file on the main monitors, and on the small ones a
 // made-up page that looks like a well-known website, with the name in plain text and no logo.
 import * as THREE from 'three';
-import sections from '../../src/data/ScopeViewSections.data.js';
+import sections from '../data/ScopeViewSections.data.js';
 import { FONT, PLAIN, TIGHT } from './font.js';
 import { canvasTexture } from './kit.js';
 
