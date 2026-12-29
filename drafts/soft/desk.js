@@ -2,6 +2,7 @@
 // Local space: the floor is y = 0, the screens face +z, the chair is at +z.
 import * as THREE from 'three';
 import { box, canvasTexture, group, mat, plane, rbox, rod } from './kit.js';
+import { FONT, TIGHT } from './font.js';
 import { GLOBE, buildGlobe } from './globe.js';
 import { backpack, chair } from './props.js';
 import { realParts } from './real.js';
@@ -85,8 +86,8 @@ function curvedMonitor(screen, x) {
 const initials = new THREE.MeshStandardMaterial({
   map: canvasTexture(512, 256, (ctx, w, h) => {
     ctx.fillStyle = '#17211f';
-    ctx.font = '600 210px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-    ctx.letterSpacing = '-8px';
+    ctx.font = `600 210px ${FONT}`;
+    ctx.letterSpacing = `${210 * TIGHT}px`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('JV', w / 2 - 4, h / 2 + 10);

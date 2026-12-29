@@ -2,12 +2,11 @@
 // and the tables with everything on and under them cover it. The job is a badge of the page, above the scene.
 import * as THREE from 'three';
 import { Font } from 'three/addons/loaders/FontLoader.js';
-import { letters } from './letters.js';
+import { TIGHT, outlines } from './font.js';
 
 const INK = '#0d1716';
-const TIGHT = -0.045; // space between the name's letters, in letter sizes
-const KERN = { oã: 0.01, Ve: -0.058 }; // Inter's own corrections for these pairs
-const CAP = 0.7275; // height of a capital, in letter sizes
+const { cap: CAP, kern: KERN, glyphs } = outlines;
+const letters = { resolution: 1000, boundingBox: { yMin: 0, yMax: 1000 }, underlineThickness: 0, glyphs };
 // Parts of the window. `up` is the middle of the name's capitals, from 0 at the centre to 1 at the top.
 const PLACE = { width: 0.44, widthPortrait: 0.85, up: 0.38, upPortrait: 0.218 };
 // The badge below: its letters and the space above them, in letter sizes of the name, and the least size in pixels.

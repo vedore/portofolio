@@ -1,6 +1,7 @@
 // The way to /bio: a glass globe with a strand of DNA inside, on a small base.
 // Its origin is the middle of its foot; `centre` is the middle of the glass.
 import * as THREE from 'three';
+import { FONT } from './font.js';
 import { ball, canvasTexture, cyl, group, mat, plane, rod } from './kit.js';
 
 export const GLOBE = { radius: 0.095, centre: 0.143 };
@@ -24,7 +25,7 @@ const sign = new THREE.MeshBasicMaterial({
   toneMapped: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   map: canvasTexture(320, 128, (ctx, w, h) => {
     ctx.fillStyle = '#065f46';
-    ctx.font = '600 92px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.font = `600 92px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('/bio', w / 2, h / 2);

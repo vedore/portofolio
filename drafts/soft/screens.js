@@ -3,10 +3,10 @@
 // made-up page that looks like a well-known website, with the name in plain text and no logo.
 import * as THREE from 'three';
 import sections from '../../src/data/ScopeViewSections.data.js';
+import { FONT, PLAIN, TIGHT } from './font.js';
 import { canvasTexture } from './kit.js';
 
 export { sections };
-const FONT = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const PAPER = '#f1f4ea';
 const INK = '#0d1716';
 const GREEN = '#065f46';
@@ -15,8 +15,9 @@ const MIST = '#a9bdb4';
 const MINT = '#7fd6b0';
 const AMBER = '#f0c283';
 
+let family = FONT;
 function write(ctx, text, x, y, { size, weight = 500, color = INK, width = Infinity, line = 1.4, max = 9 }) {
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${size}px ${family}`;
   ctx.fillStyle = color;
   ctx.textBaseline = 'top';
   const rows = [];
@@ -39,7 +40,7 @@ function drawCard(section, index) {
     fill(ctx, w, h, PAPER);
     const x = w * 0.09;
     write(ctx, `0${index + 1}`, x, h * 0.17, { size: 30, weight: 600, color: GREEN });
-    ctx.letterSpacing = '-8px';
+    ctx.letterSpacing = `${154 * TIGHT}px`;
     write(ctx, section.title, x, h * 0.22, { size: 154, weight: 600 });
     ctx.letterSpacing = '0px';
     write(ctx, section.scopeText, x, h * 0.53, { size: 31, color: '#33443f', width: w * 0.62 });
@@ -51,30 +52,13 @@ function drawCard(section, index) {
   };
 }
 
-// The curved monitor: the project list, the card in the middle, and the first project.
+// The curved monitor: the card in the middle, with its paper out to both ends.
 const SIDE = 560;
 function drawWide(section, index) {
   return (ctx, w, h) => {
-    fill(ctx, w, h, NIGHT);
-    let y = 52;
-    for (const project of section.projects) {
-      const end = write(ctx, project.title, 48, y, { size: 27, weight: 600, color: PAPER, width: SIDE - 90, line: 1.2, max: 1 });
-      write(ctx, project.type, 48, end + 6, { size: 20, color: MIST });
-      write(ctx, project.status, 48, end + 35, { size: 20, color: AMBER });
-      y += 128;
-    }
-    const x = w - SIDE + 48;
-    const [first] = section.projects;
-    y = write(ctx, first.title, x, 52, { size: 36, weight: 600, color: PAPER, width: SIDE - 96, line: 1.2 });
-    y = write(ctx, first.summary, x, y + 22, { size: 23, color: MIST, width: SIDE - 96, line: 1.5 });
-    y += 30;
-    for (const tag of first.tags) y = write(ctx, tag, x, y, { size: 22, color: MINT, line: 1.7 });
-
+    fill(ctx, w, h, PAPER);
     ctx.save();
     ctx.translate(SIDE, 0);
-    ctx.beginPath();
-    ctx.rect(0, 0, w - 2 * SIDE, h);
-    ctx.clip();
     drawCard(section, index)(ctx, w - 2 * SIDE, h);
     ctx.restore();
   };
@@ -197,6 +181,13 @@ const websites = {
   },
 };
 
+function website(id) {
+  family = PLAIN;
+  const texture = canvasTexture(1024, 576, websites[id]);
+  family = FONT;
+  return texture;
+}
+
 // Muted greens and greys, from back to front, a little different on each table.
 const WALLPAPERS = [
   ['#dfe6df', '#a9bdb0', '#6f8f80', '#2f4f46'],
@@ -239,7 +230,7 @@ function drawDesktop(ctx, w, h) {
 const vertexShader = 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 // Slow folds of cloth, one in front of the other. Colours are written as they are, without tone mapping.
 const fragmentShader = `
-  uniform float time, open, point, blank, aspect, seed;
+  uniform float time, open, point, aspect, seed;
   uniform vec3 folds[4];
   uniform sampler2D desktop, page;
   varying vec2 at;
@@ -261,8 +252,7 @@ const fragmentShader = `
     vec4 over = texture2D(desktop, at);
     color = mix(color, over.rgb, over.a);
     color = mix(color, vec3(1.0), point * 0.22); // pointed at
-    vec3 paper = vec3(0.945, 0.957, 0.918);
-    color = mix(color, mix(texture2D(page, at).rgb, paper, blank), open);
+    color = mix(color, texture2D(page, at).rgb, open);
     gl_FragColor = vec4(color * 0.97, 1.0);
   }`;
 
@@ -279,7 +269,7 @@ export function createScreens() {
   const material = (page, index, small, wide) => new THREE.ShaderMaterial({
     vertexShader, fragmentShader, toneMapped: false,
     uniforms: {
-      time, open: { value: 0 }, point: { value: 0 }, blank: { value: 0 }, aspect: { value: wide ? 3.33 : 1.78 }, seed: { value: index * 1.9 + (small ? 4.3 : 0) },
+      time, open: { value: 0 }, point: { value: 0 }, aspect: { value: wide ? 3.33 : 1.78 }, seed: { value: index * 1.9 + (small ? 4.3 : 0) },
       folds: { value: WALLPAPERS[index % 4].map((c) => new THREE.Vector3(...[1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255))) },
       desktop: { value: wide ? over.wide : over.normal }, page: { value: plain(page) },
     },
@@ -288,7 +278,7 @@ export function createScreens() {
     const wide = section.id === 'projects';
     return {
       main: material(wide ? canvasTexture(1280 + 2 * SIDE, 720, drawWide(section, index)) : canvasTexture(1280, 720, drawCard(section, index)), index, false, wide),
-      second: websites[section.id] && material(canvasTexture(1024, 576, websites[section.id]), index, true, false),
+      second: websites[section.id] && material(website(section.id), index, true, false),
     };
   });
   let minute = new Date().getMinutes();

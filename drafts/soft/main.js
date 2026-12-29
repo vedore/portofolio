@@ -147,7 +147,7 @@ function getLayout(name) {
     // What a click can land on: each desk's screens, which are one mesh each because no two share a material.
     const targets = baked.children.flatMap((mesh) => {
       const index = screens.findIndex(({ main, second }) => mesh.material === main || mesh.material === second);
-      return index < 0 ? [] : [{ mesh, index }];
+      return index < 0 ? [] : [{ mesh, index, small: mesh.material === screens[index].second }];
     });
     // The globe that leads to /bio, on the one table that has it.
     const host = desks.find((desk) => desk.userData.globe);
@@ -198,6 +198,7 @@ function resize(keep = viewId(), fresh = false) {
     journey = null;
     $('track').style.height = '100%';
     $('hero').dataset.place = current.layout.hero;
+    card.hidden = true;
     turn.fit(createStops(current.layout, current.desks, camera.aspect, 'full'), camera.aspect, fresh);
     if (fresh) turn.go(stopOf(keep), true);
     snap = true;
@@ -227,6 +228,7 @@ let glide = 0;
 function goTo(id) {
   if (turns()) {
     if (state.free) setFree(false);
+    if (stopOf(id) !== null) loadPages().catch(() => {}); // ready before Open is pressed
     turn.go(stopOf(id), calm.matches);
     snap = calm.matches;
     point(null);
@@ -266,7 +268,7 @@ function invalidate() {
 // The wallpapers move slowly, so 30 frames a second is plenty. Browsers stop this in hidden tabs.
 let moved = 0;
 function wallpaper() {
-  if (!still && !frame && !calm.matches) still = setTimeout(() => { frame = requestAnimationFrame((now) => { still = 0; frame = 0; if (dirty) return draw(now); moveOn(now); renderer.render(scene, camera); wallpaper(); }); }, 24);
+  if (!still && !frame && !calm.matches && !reading) still = setTimeout(() => { frame = requestAnimationFrame((now) => { still = 0; frame = 0; if (dirty) return draw(now); moveOn(now); renderer.render(scene, camera); wallpaper(); }); }, 24);
 }
 function moveOn(now) {
   if (!calm.matches) advance(Math.min((now - moved) / 1000, 0.1));
@@ -355,9 +357,8 @@ function placeCard(index, amount) {
 /* ---------- The scene you turn and click ---------- */
 let snap = true; // show the next frame's fades finished
 let fading = false;
-const fades = { hero: 0, name: 0, card: 0, open: [0, 0, 0, 0], point: [0, 0, 0, 0], blank: [0, 0, 0, 0] };
-let cardDesk = 0;
-let pointed = null; // the desk index under the pointer, or 'globe'
+const fades = { hero: 0, mail: 0, name: 0, open: [0, 0, 0, 0], point: [0, 0, 0, 0] };
+let pointed = null; // the desk index under the pointer, 'globe', or 'mail'
 let mouse = null; // where the mouse is, because the scene moves under it
 let shownView;
 
@@ -377,24 +378,21 @@ function drawTurn(now, seconds) {
   // The name is there only while the scene turns by itself: gone at once when touched, back more slowly.
   const alone = turn.showsName(calm.matches);
   fades.name = fade(fades.name, alone ? 1 : 0, alone ? 1.6 : 4);
+  fades.mail = fade(fades.mail, pointed === 'mail' ? 1 : 0, 8);
   screens.forEach(({ main, second }, i) => {
     // The desktop gives way to the page just before the camera is there, and comes back once it has left.
     const open = i === desk ? arrived > 0.5 || fades.open[i] > 0 : fades.open[i] > 0 && arrived < 0.3;
     fades.open[i] = fade(fades.open[i], open ? 1 : 0, 2.2);
     fades.point[i] = fade(fades.point[i], pointed === i ? 1 : 0, 8);
-    // The painted text makes way for the real card, so the two never show at once.
-    fades.blank[i] = fade(fades.blank[i], (i === desk && close && arrived > 0.93) || (i === cardDesk && fades.card > 0) ? 1 : 0, 6);
-    main.uniforms.blank.value = fades.blank[i];
     for (const screen of [main, second]) {
       if (!screen) continue;
       screen.uniforms.open.value = smoothstep(fades.open[i]);
       screen.uniforms.point.value = fades.point[i];
+      if (screen === second && i === contact) screen.uniforms.point.value = Math.max(fades.point[i], fades.mail);
     }
   });
-  const there = close && arrived > 0.985 && fades.blank[desk] === 1;
-  if (there) cardDesk = desk;
-  fades.card = fade(fades.card, there && cardDesk === desk ? 1 : 0, 9);
-  placeCard(cardDesk, fades.card);
+  // Going into a screen ends in its full page.
+  if (close && arrived > 0.8 && !reading) openPage(desk);
   $('back').hidden = desk === null;
   $('hint').hidden = desk !== null;
   placeTag();
@@ -408,9 +406,11 @@ function drawTurn(now, seconds) {
   return more;
 }
 
+const contact = sections.findIndex((s) => s.id === 'contact');
+const email = sections[contact].contactMethods.find(({ href }) => href.startsWith('mailto:'));
 const ray = new THREE.Raycaster();
 const spot = new THREE.Vector2();
-// What is under this point of the window: a desk index, 'globe', or null. At a table, its own screen goes further in.
+// What is under this point of the window: a desk index, 'globe', 'mail' (the small screen at Contact), or null. At a table, its own screen goes further in.
 function pick(x, y) {
   spot.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
   ray.setFromCamera(spot, camera);
@@ -418,7 +418,10 @@ function pick(x, y) {
   const globe = globeInView();
   const ball = globe && ray.ray.intersectSphere(globe, new THREE.Vector3());
   if (ball && (!hit || ball.distanceTo(camera.position) < hit.distance)) return 'globe';
-  if (hit) return current.targets.find(({ mesh }) => mesh === hit.object).index;
+  if (hit) {
+    const { index, small } = current.targets.find(({ mesh }) => mesh === hit.object);
+    return small && index === contact && turn.desk === contact && turn.arrived > 0.9 ? 'mail' : index;
+  }
   // Screens are small on phones, so a tap just beside one counts too.
   let best = null;
   let least = 34;
@@ -452,12 +455,17 @@ function placeTag() {
   if (pointed === 'globe') {
     top.copy(current.globe.ball.center);
     top.y += GLOBE.radius + 0.03;
+  } else if (pointed === 'mail') {
+    const { geometry } = current.targets.find(({ index, small }) => small && index === contact).mesh;
+    geometry.boundingBox ?? geometry.computeBoundingBox();
+    geometry.boundingBox.getCenter(top);
+    top.y = geometry.boundingBox.max.y + 0.04;
   } else {
     const { screen, view } = current.desks[pointed].userData;
     current.desks[pointed].localToWorld(top.set(screen.x, screen.y + view.height / 2 + 0.04, screen.z));
   }
   top.project(camera);
-  $('tag').textContent = pointed === 'globe' ? 'Go to /bio' : sections[pointed].title;
+  $('tag').textContent = pointed === 'globe' ? 'Go to /bio' : pointed === 'mail' ? email.label : sections[pointed].title;
   $('tag').style.transform = `translate(${((top.x + 1) / 2) * innerWidth}px, ${((1 - top.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
 }
 
@@ -493,6 +501,7 @@ const letGo = (event) => {
   if (far < CLICK && event.type === 'pointerup' && !turn.close) {
     const what = pick(event.clientX, event.clientY);
     if (what === 'globe') $('globe').click();
+    else if (what === 'mail') location.href = email.href;
     else if (what !== null) goTo(`${what === turn.desk ? 'inside' : 'desk'}-${what + 1}`);
   }
   invalidate();
@@ -505,7 +514,8 @@ const menuButtons = sections.map(({ title }, i) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = title;
-  b.onclick = () => goTo(`desk-${i + 1}`);
+  // Like a click on the screens: first the table, then its page.
+  b.onclick = () => goTo(`${turn.desk === i ? 'inside' : 'desk'}-${i + 1}`);
   $('menu').append(b);
   return b;
 });
@@ -532,7 +542,43 @@ function placeGlobe() {
 }
 // Today's site is what becomes /bio.
 $('globe').onclick = () => { location.href = '/'; };
-$('card-open').onclick = () => toast(`Opens the ${sections[cardIndex].title} page, as on /bio today.`);
+
+/* ---------- The full section pages ---------- */
+const loadPages = () => import('./pages.jsx');
+let reading = false; // a page is open over the scene
+async function openPage(index) {
+  if (reading) return;
+  reading = true;
+  const section = sections[index];
+  // Closing leads back to the table; in the older layouts, to the card.
+  const leave = () => {
+    reading = false;
+    if (turns()) {
+      goTo(`desk-${index + 1}`);
+      menuButtons[index].focus({ preventScroll: true });
+    } else $('card-open').focus({ preventScroll: true });
+    invalidate();
+  };
+  let pages;
+  try {
+    pages = await loadPages();
+  } catch {
+    leave();
+    return toast(`The ${section.title} page could not load. Please try again.`);
+  }
+  // Left again while it was loading.
+  if (turns() && !(turn.close && turn.desk === index)) { reading = false; return invalidate(); }
+  // Nothing behind the page can be reached or moves while it is open.
+  const behind = [...document.body.children].filter((el) => el.id !== 'page');
+  const were = behind.map((el) => el.inert);
+  behind.forEach((el) => { el.inert = true; });
+  pages.openPage(section, () => {
+    behind.forEach((el, i) => { el.inert = were[i]; });
+    leave();
+  });
+}
+$('card-open').onclick = () => openPage(cardIndex);
+
 // Let the wheel scroll the journey while the pointer is over the card.
 card.addEventListener('wheel', (event) => { cancelAnimationFrame(glide); scroller.scrollTop += event.deltaY; }, { passive: true });
 let touchY = 0;
@@ -636,6 +682,7 @@ const setClean = (on) => { document.body.classList.toggle('clean', on); $('panel
 $('hide').onclick = () => { setClean(true); toast('Press H to show the controls again.'); };
 
 addEventListener('keydown', (event) => {
+  if (reading) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key.toLowerCase() === 'h') return setClean(!$('panel').hidden);
   if (turns() && !state.free) {
