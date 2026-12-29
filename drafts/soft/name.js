@@ -10,7 +10,7 @@ const TIGHT = -0.045; // space between the name's letters, in letter sizes
 const KERN = { oã: 0.01, Ve: -0.058, ft: -0.038, tw: 0.018, wa: -0.002, re: -0.022 }; // Inter's own corrections for these pairs
 const CAP = 0.7275; // height of a capital, in letter sizes
 // Parts of the window. `up` is the middle of the name's capitals, from 0 at the centre to 1 at the top.
-const PLACE = { width: 0.44, widthPortrait: 0.68, up: 0.58, upPortrait: 0.48 };
+const PLACE = { width: 0.44, widthPortrait: 0.85, up: 0.58, upPortrait: 0.48 };
 // The line below: its size and the space above it, in letter sizes of the name, and the least size in pixels.
 const JOB = { size: 0.24, gap: 0.2, least: 16, tight: -0.015 };
 const AWAY = 36; // metres from the camera; any distance looks the same

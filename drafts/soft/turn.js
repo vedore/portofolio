@@ -11,7 +11,8 @@ const HIGH = 0.85;
 const HOLD = 16; // how closely the scene follows the pointer while dragging
 const GLIDE = 3.6; // and how softly it comes to rest after letting go
 const SPIN = 0.095; // radians a second when it turns by itself: a full turn in 66 seconds
-const WAIT = 2; // seconds of rest before it starts turning again
+const WAIT = 1; // seconds of rest before it starts turning again
+const NAME_WAIT = 2; // and before the name comes back
 const UP = 0; // the turning view stands this part of the window higher, clear of the menu
 const HANDOVER = 0.5; // seconds to blend into a new flight when one is interrupted
 
@@ -32,6 +33,7 @@ export function createTurn() {
   let spin = 0;
   let rest = 0; // seconds since the scene was last touched
   let held = false;
+  let touched = false; // has anyone moved the scene since it opened
   let flight = null;
   let pose;
   const want = { a: 0, tilt: 0 };
@@ -66,6 +68,7 @@ export function createTurn() {
     if (reset) {
       at = null;
       spin = rest = 0;
+      touched = false;
       home();
     }
     pose = goal();
@@ -100,6 +103,7 @@ export function createTurn() {
     }
     at = to;
     rest = 0;
+    touched = true;
     if (cut) {
       flight = null;
       pose = goal();
@@ -163,7 +167,7 @@ export function createTurn() {
   return {
     fit, go, update,
     // Taking hold of the scene stops it where it is.
-    grab() { held = true; Object.assign(want, view); },
+    grab() { held = touched = true; Object.assign(want, view); },
     drag(dx, dy) {
       rate = HOLD;
       want.a -= dx;
@@ -181,6 +185,7 @@ export function createTurn() {
     turnBy(angle) {
       rate = GLIDE;
       rest = 0;
+      touched = true;
       want.a += angle;
     },
     place(camera) {
@@ -195,6 +200,9 @@ export function createTurn() {
     get desk() { return at === null ? null : at >> 1; },
     get close() { return at !== null && at % 2 === 1; },
     get pose() { return pose; },
+    // May the name show: has the scene been left alone for a while, or only just opened?
+    // With reduced motion the scene never turns by itself, so there the name is back as soon as nobody is dragging.
+    showsName: (cut) => at === null && !flight && !held && (cut || !touched || rest >= NAME_WAIT),
     // 0 at the start of a flight, 1 at rest.
     get arrived() { return flight ? flight.t : 1; },
   };

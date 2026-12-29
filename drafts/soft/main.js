@@ -280,7 +280,7 @@ function draw(now) {
     const moving = !state.free && drawTurn(now, Math.min((now - last) / 1000, 0.05));
     last = now;
     camera.updateMatrixWorld();
-    name.place(camera, smoothstep(fades.hero), taken);
+    name.place(camera, state.free ? 0 : smoothstep(fades.name), taken);
     placeGlobe();
     renderer.render(scene, camera);
     if (moving) invalidate();
@@ -355,7 +355,7 @@ function placeCard(index, amount) {
 /* ---------- The scene you turn and click ---------- */
 let snap = true; // show the next frame's fades finished
 let fading = false;
-const fades = { hero: 0, card: 0, open: [0, 0, 0, 0], point: [0, 0, 0, 0], blank: [0, 0, 0, 0] };
+const fades = { hero: 0, name: 0, card: 0, open: [0, 0, 0, 0], point: [0, 0, 0, 0], blank: [0, 0, 0, 0] };
 let cardDesk = 0;
 let pointed = null; // the desk index under the pointer, or 'globe'
 let mouse = null; // where the mouse is, because the scene moves under it
@@ -374,6 +374,9 @@ function drawTurn(now, seconds) {
   };
   fades.hero = fade(fades.hero, desk === null && arrived > 0.6 ? 1 : 0, 3.5);
   showHero(smoothstep(fades.hero));
+  // The name is there only while the scene turns by itself: gone at once when touched, back more slowly.
+  const alone = turn.showsName(calm.matches);
+  fades.name = fade(fades.name, alone ? 1 : 0, alone ? 1.6 : 4);
   screens.forEach(({ main, second }, i) => {
     // The desktop gives way to the page just before the camera is there, and comes back once it has left.
     const open = i === desk ? arrived > 0.5 || fades.open[i] > 0 : fades.open[i] > 0 && arrived < 0.3;
@@ -663,7 +666,7 @@ if (params.get('ui') === '0') setClean(true);
 
 // For checking the drafts: is the camera ever inside an object?
 window.draft = {
-  goTo, state, renderer, camera, orbit, turn, pick,
+  goTo, state, fades, renderer, camera, orbit, turn, pick,
   touching(position, margin = 0.04) {
     const p = new THREE.Vector3();
     return current.solids.filter(({ box, inverse }) => box.distanceToPoint(p.copy(position).applyMatrix4(inverse)) < margin).map(({ name }) => name);
