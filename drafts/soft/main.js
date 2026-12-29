@@ -161,6 +161,7 @@ function getLayout(name) {
 let journey; // the scroll journey of the older layouts
 let current;
 const turn = createTurn(); // the camera of the layout you turn and click
+let taken = 0; // the part of the window above the name that the button fills
 let name; // João's name, behind the tables and in front of the chairs, in the layout you turn
 const turns = () => Boolean(current?.layout.turn);
 const viewId = () => (turns() ? (turn.desk === null ? 'far' : `${turn.close ? 'inside' : 'desk'}-${turn.desk + 1}`) : nearestStop()?.id);
@@ -171,7 +172,7 @@ function setup(keep) {
   built.forEach((entry) => { entry.baked.visible = entry === current; });
   const white = Boolean(current.layout.white);
   if (turns() && !name) {
-    name = createName(about.name);
+    name = createName(about.name, $('hero-job').textContent);
     scene.add(name.mesh);
   }
   if (name) name.mesh.visible = turns();
@@ -196,12 +197,14 @@ function resize(keep = viewId(), fresh = false) {
     journey = null;
     $('track').style.height = '100%';
     $('hero').dataset.place = current.layout.hero;
+    taken = $('hero-cta').getBoundingClientRect().bottom / h;
     turn.fit(createStops(current.layout, current.desks, camera.aspect, 'full'), camera.aspect, fresh);
     if (fresh) turn.go(stopOf(keep), true);
     snap = true;
     invalidate();
     return;
   }
+  camera.clearViewOffset();
   $('back').hidden = $('hint').hidden = $('tag').hidden = true;
   const between = journey && !keep ? state.shown / journey.total : null;
   journey = createJourney(current.layout, current.desks, camera.aspect, state.enter);
@@ -277,7 +280,7 @@ function draw(now) {
     const moving = !state.free && drawTurn(now, Math.min((now - last) / 1000, 0.05));
     last = now;
     camera.updateMatrixWorld();
-    name.place(camera, smoothstep(fades.hero));
+    name.place(camera, smoothstep(fades.hero), taken);
     placeGlobe();
     renderer.render(scene, camera);
     if (moving) invalidate();

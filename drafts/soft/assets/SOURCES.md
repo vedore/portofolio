@@ -4,4 +4,4 @@ Textures from Poly Haven (https://polyhaven.com), licence CC0. Resized here.
 - `wool_*`: https://polyhaven.com/a/poly_wool_herringbone
 - `linen_normal`: https://polyhaven.com/a/rough_linen
 
-Letters: `../letters.js` holds the outlines of the letters in "João Vedor" from Inter SemiBold (https://github.com/rsms/inter), copyright The Inter Project Authors, licence SIL Open Font License 1.1.
+Letters: `../letters.js` holds the outlines of the letters in "João Vedor" and "Software Engineer" from Inter SemiBold (https://github.com/rsms/inter), copyright The Inter Project Authors, licence SIL Open Font License 1.1.

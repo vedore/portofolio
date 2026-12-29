@@ -1,7 +1,7 @@
 // The camera of a scene that turns slowly by itself or by dragging. It stops at a table, then goes into its
 // screen. Nothing here scrolls.
-// A pose is { a, r, y, lx, ly, lz, fov }: angle, distance and height around the middle of the scene,
-// the point the camera looks at, and the lens. Mixing two poses goes round the tables, never through them.
+// A pose is { a, r, y, lx, ly, lz, fov, up }: angle, distance and height around the middle of the scene,
+// the point the camera looks at, the lens, and how far the picture is moved up in the window. Mixing two poses goes round the tables, never through them.
 import * as THREE from 'three';
 import { clamp, smoothstep } from '../../src/utils/progress.js';
 
@@ -12,6 +12,7 @@ const HOLD = 16; // how closely the scene follows the pointer while dragging
 const GLIDE = 3.6; // and how softly it comes to rest after letting go
 const SPIN = 0.095; // radians a second when it turns by itself: a full turn in 66 seconds
 const WAIT = 2; // seconds of rest before it starts turning again
+const UP = 0; // the turning view stands this part of the window higher, clear of the menu
 const HANDOVER = 0.5; // seconds to blend into a new flight when one is interrupted
 
 const mix = (p, q, t) => Object.fromEntries(Object.keys(p).map((k) => [k, p[k] + (q[k] - p[k]) * t]));
@@ -39,11 +40,11 @@ export function createTurn() {
 
   const round = (pos, look, fov) => ({
     a: Math.atan2(pos.x - middle.x, pos.z - middle.z), r: Math.hypot(pos.x - middle.x, pos.z - middle.z), y: pos.y,
-    lx: look.x, ly: look.y, lz: look.z, fov,
+    lx: look.x, ly: look.y, lz: look.z, fov, up: 0,
   });
   const turning = () => ({
     a: view.a, r: Math.cos(view.tilt) * reach, y: middle.y + Math.sin(view.tilt) * reach,
-    lx: middle.x, ly: middle.y, lz: middle.z, fov: opening.fov,
+    lx: middle.x, ly: middle.y, lz: middle.z, fov: opening.fov, up: UP,
   });
   const goal = (to = at) => (to === null ? turning() : { ...stops[to].pose });
 
@@ -119,7 +120,7 @@ export function createTurn() {
     last.a = near(last.a, end.a);
     const pos = {};
     for (const k of ['a', 'r', 'y']) pos[k] = bezier(before[k], first[k], last[k], end[k], t);
-    for (const k of ['lx', 'ly', 'lz', 'fov']) pos[k] = before[k] + (end[k] - before[k]) * t;
+    for (const k of ['lx', 'ly', 'lz', 'fov', 'up']) pos[k] = before[k] + (end[k] - before[k]) * t;
     return pos;
   }
 
@@ -183,10 +184,10 @@ export function createTurn() {
       want.a += angle;
     },
     place(camera) {
-      const { a, r, y, lx, ly, lz, fov } = pose;
+      const { a, r, y, lx, ly, lz, fov, up } = pose;
       camera.position.set(middle.x + Math.sin(a) * r, y, middle.z + Math.cos(a) * r);
       camera.fov = fov;
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(innerWidth, innerHeight, 0, up * innerHeight, innerWidth, innerHeight);
       camera.lookAt(new THREE.Vector3(lx, ly, lz));
       camera.updateMatrixWorld();
     },
@@ -194,7 +195,6 @@ export function createTurn() {
     get desk() { return at === null ? null : at >> 1; },
     get close() { return at !== null && at % 2 === 1; },
     get pose() { return pose; },
-    get middle() { return middle; },
     // 0 at the start of a flight, 1 at rest.
     get arrived() { return flight ? flight.t : 1; },
   };
