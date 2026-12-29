@@ -21,6 +21,7 @@ const real = (options, size) => {
 };
 const OAK = real({ map: image('oak_color', true), normalMap: image('oak_normal'), roughnessMap: image('oak_rough'), normalScale: bumps(0.8), roughness: 1, color: '#d6b088', envMapIntensity: 0.75 }, 1.1);
 const WOOL = real({ map: image('wool_color', true), normalMap: image('wool_normal'), normalScale: bumps(1.1), roughness: 1, color: '#c9ccce', envMapIntensity: 0.5 }, 0.24);
+const SEATS = { grey: WOOL, green: Object.assign(WOOL.clone(), { color: new THREE.Color('#12a578') }) };
 const LINEN = image('linen_normal');
 const canvas = (color) => real({ map: WOOL.map, normalMap: LINEN, normalScale: bumps(1.8), roughness: 1, color, envMapIntensity: 0.45 }, 0.13);
 const BAGS = { charcoal: canvas('#5d6266'), sand: canvas('#e6d6bb'), grey: canvas('#a9adae') };
@@ -106,7 +107,9 @@ function slab(w, d, h, corner, material, bevel = 0.0015) {
 const cord = (points, radius, material) =>
   new THREE.Mesh(wrap(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), points.length * 6, radius, 8), material), material);
 
-function chair(turn) {
+// `base` turns the wheels and `turn` the seat above them. `lift` is how much higher the seat stands than usual.
+function chair({ turn, base, lift, lean: back, cloth, arms }) {
+  const WOOLLY = SEATS[cloth];
   // The back curves around the sitter and leans away a little.
   const around = (v) => {
     const a = v.x / 0.42;
@@ -115,17 +118,23 @@ function chair(turn) {
     v.z = 0.42 - Math.cos(a) * r;
   };
   const waterfall = (v) => { if (v.z > 0.08) v.y -= (v.z - 0.08) ** 2 * 0.75; };
-  const lean = [-0.16, 0, 0];
-  return group([
-    at(soft(0.48, 0.062, 0.46, 0.03, WOOL, { swell: [0, 0.012, 0], shape: waterfall, detail: 26 }), [0, 0.488, 0]),
+  const lean = [back, 0, 0];
+  const seat = group([
+    at(soft(0.48, 0.062, 0.46, 0.03, WOOLLY, { swell: [0, 0.012, 0], shape: waterfall, detail: 26 }), [0, 0.488, 0]),
     at(soft(0.46, 0.026, 0.44, 0.012, PLASTIC, { shape: waterfall, detail: 20 }), [0, 0.451, 0]),
-    at(soft(0.44, 0.4, 0.05, 0.024, WOOL, { swell: [0, 0, 0.01], shape: around, detail: 26 }), [0, 0.81, -0.235], lean),
+    at(soft(0.44, 0.4, 0.05, 0.024, WOOLLY, { swell: [0, 0, 0.01], shape: around, detail: 26 }), [0, 0.81, -0.235], lean),
     at(soft(0.425, 0.385, 0.018, 0.008, PLASTIC, { shape: around, detail: 22 }), [0, 0.808, -0.264], lean),
     // Arm from under the seat to the back.
     cord([[0, 0.425, -0.05], [0, 0.42, -0.2], [0, 0.47, -0.3], [0, 0.62, -0.292], [0, 0.78, -0.283]], 0.015, BLACK),
     at(soft(0.16, 0.04, 0.2, 0.012, BLACK), [0, 0.42, -0.01]),
     rod([0.07, 0.42, 0.02], [0.235, 0.415, 0.04], 0.005, BLACK),
     cyl(0.0135, 0.0135, 0.16, CHROME, [0, 0.335, 0]),
+    ...(arms ? [-1, 1].flatMap((s) => [
+      cord([[s * 0.16, 0.43, -0.02], [s * 0.265, 0.435, -0.02], [s * 0.292, 0.5, -0.02], [s * 0.295, 0.6, -0.015], [s * 0.295, 0.68, -0.01]], 0.011, BLACK),
+      at(soft(0.055, 0.024, 0.24, 0.011, PLASTIC), [s * 0.295, 0.69, 0.02]),
+    ]) : []),
+  ], [0, lift, 0], turn);
+  const wheels = group([
     cyl(0.025, 0.027, 0.19, BLACK, [0, 0.2, 0]),
     cyl(0.036, 0.042, 0.05, ALU, [0, 0.105, 0], undefined, 32),
     ...Array.from({ length: 5 }, (_, i) => {
@@ -137,10 +146,11 @@ function chair(turn) {
           ...[-1, 1].map((s) => cyl(0.027, 0.027, 0.017, PLASTIC, [s * 0.013, 0.027, 0], [0, 0, Math.PI / 2], 28)),
           ...[-1, 1].map((s) => cyl(0.012, 0.012, 0.0185, ALU_DARK, [s * 0.0135, 0.027, 0], [0, 0, Math.PI / 2], 20)),
           at(soft(0.02, 0.026, 0.04, 0.008, PLASTIC), [0, 0.046, -0.006]),
-        ], [0, 0, 0.292], i * 1.9),
+        ], [0, 0, 0.292], i * 1.9 + base * 5),
       ], [0, 0, 0], (i / 5) * Math.PI * 2);
     }),
-  ], [0, 0, 0], turn);
+  ], [0, 0, 0], base);
+  return group([seat, wheels]);
 }
 
 // The name is drawn over the chairs but not over the tables, so chairs share no material with them.
@@ -279,7 +289,8 @@ function standingLaptop(initials) {
   ]);
 }
 
-export function realParts({ T, width, depth, spec, mainX, main, second, curved, under, screens, initials }) {
+export function realParts({ T, width, depth, spec, mainX, main, second, curved, screens, initials }) {
+  const { chair: seat, bag, mat: pad, keys, mouse: hand } = spec.lived;
   const leg = (sx, sz) => {
     const foot = new THREE.Vector3(sx * 0.82, 0.008, sz * 0.335);
     const top = new THREE.Vector3(sx * 0.74, T - 0.03, sz * 0.25);
@@ -292,12 +303,12 @@ export function realParts({ T, width, depth, spec, mainX, main, second, curved, 
     ...[-1, 1].flatMap((sx) => [-1, 1].flatMap((sz) => leg(sx, sz))),
     at(soft(1.36, 0.045, 0.02, 0.003, BLACK), [0, T - 0.052, -0.22]),
     at(soft(0.7, 0.012, 0.1, 0.003, BLACK), [spec.side * 0.2, T - 0.1, -0.27]),
-    at(slab(0.8, 0.31, 0.003, 0.008, MAT, 0.0008), [mainX + 0.05, T, 0.2]),
-    group([keyboard(...spec.keys)], [mainX, T + 0.003, 0.2]),
-    group([mouse(spec.keys[1])], [mainX + 0.29, T + 0.003, 0.2], -0.1),
-    group([ownMaterials(chair(spec.chairAt[2]))], [spec.chairAt[0], 0, spec.chairAt[1]]),
+    group([slab(0.8, 0.31, 0.003, 0.008, MAT, 0.0008)], [mainX + 0.05 + pad[0], T, 0.2 + pad[1]], pad[2]),
+    group([keyboard(...spec.keys)], [mainX + keys[0], T + 0.003, 0.2 + keys[1]], keys[2]),
+    group([mouse(spec.keys[1])], [mainX + 0.29 + hand[0], T + 0.003, 0.2 + hand[1]], hand[2]),
+    group([ownMaterials(chair(seat))], [seat.x, 0, seat.z]),
     ...(curved ? [curvedMonitor(curved, screens.main)] : [monitor(main.w, main.h, screens.main, main), monitor(second.w, second.h, screens.second, second)]),
-    spec.bag ? group([backpack(BAGS[spec.bag.cloth])], [under, 0, 0.02], spec.bag.ry) : group([drawers()], [under, 0, -0.04]),
+    group([spec.bag ? at(backpack(BAGS[spec.bag.cloth]), [0, bag.lying ? 0.13 : 0, 0], [bag.lying ? -Math.PI / 2 : 0, 0, 0]) : drawers()], [bag.x, 0, bag.z], bag.ry),
     group([spec.laptop.standing ? standingLaptop(initials) : laptop(initials)], [spec.laptop.x, T, spec.laptop.z], spec.laptop.ry),
     // A shelf that lifts the monitors.
     ...(spec.riser ? [

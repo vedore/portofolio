@@ -11,7 +11,7 @@ const CAP = 0.7275; // height of a capital, in letter sizes
 // Parts of the window. `up` is the middle of the name's capitals, from 0 at the centre to 1 at the top.
 const PLACE = { width: 0.44, widthPortrait: 0.85, up: 0.38, upPortrait: 0.218 };
 // The badge below: its letters and the space above them, in letter sizes of the name, and the least size in pixels.
-const JOB = { size: 0.24, gap: 0.26, least: 16 };
+const JOB = { size: 0.16, gap: 0.2, least: 12 };
 const AWAY = 36; // metres from the camera; any distance looks the same
 
 // Marks every pixel this material covers, even behind a chair. The name is not drawn there.

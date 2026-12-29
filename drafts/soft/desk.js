@@ -132,23 +132,43 @@ const mouse = (color) => {
 
 // `side` is where the second monitor stands: 1 is right, -1 is left.
 // Under the desk, away from the chair, is a backpack, or drawers when it has none.
+// All four tables are João's, and `lived` is what each one says about him in the white scene. In metres and radians,
+// from the middle of the table: the chair (`turn` 3.14 faces the table and 0 the visitor, `base` turns only the
+// wheels, `lift` is the seat height), the bag, and how far the mat, keyboard and mouse [x, z, turn] and the small
+// monitor are from being straight.
 const DESKS = [
   { // About
     side: 1, wood: '#8a5a38', keys: ['#d9d5c8', '#f1eee4', '#c2553c'], chair: '#55595b', chairAt: [-0.62, 0.92, 2.6],
     laptop: { x: -0.66, z: 0.03, ry: 0.42 }, bag: { color: '#3d4042', cloth: 'charcoal', ry: 0.25 },
     globe: { x: 0.6, z: 0.2, ry: -0.5 }, // the way to /bio
+    lived: { // Come in: the chair is turned to the visitor, the bag just put down
+      chair: { x: -0.42, z: 1.04, turn: -0.6, base: 0.3, lift: 0, lean: -0.18, cloth: 'grey' },
+      bag: { x: -1.07, z: 0.12, ry: -1.2 }, mat: [0, 0, 0.02], keys: [0, 0.01, 0.03], mouse: [0.02, 0, -0.1],
+    },
   },
   { // Projects: the section with the most to show has one very wide curved monitor.
     side: -1, curved: true, wood: '#6b4630', keys: ['#24302e', '#33413e', '#7fd6b0'], chair: '#b9b1a2', chairAt: [-0.66, 0.95, 2.5],
     laptop: { x: 0.67, z: 0.17, ry: -0.3 }, bag: { color: '#a99c86', cloth: 'sand', ry: -0.3 },
+    lived: { // I am working here now: the chair close in, things out of place
+      chair: { x: 0.06, z: 0.62, turn: 3.2, base: 0.9, lift: 0, lean: -0.13, cloth: 'grey' },
+      bag: { x: 0.6, z: 0, ry: -0.3, lying: true }, mat: [-0.02, 0, 0.045], keys: [-0.03, -0.01, -0.09], mouse: [0.03, -0.03, 0.45],
+    },
   },
   { // Skills: monitors raised on a shelf.
     side: 1, riser: 0.12, wood: '#a97a4e', keys: ['#c9c2b0', '#e8e2d2', '#d8a24a'], chair: '#8b8c89', chairAt: [0.66, 0.92, -2.5],
     laptop: { x: 0.56, z: 0.16, ry: -0.32 }, bag: { color: '#7d7e7b', cloth: 'grey', ry: 0.2 },
+    lived: { // My tools go into the projects: the chair is halfway round the end of the table, on its way there
+      chair: { x: -1.32, z: -0.1, turn: 2.57, base: 1.4, lift: 0, lean: -0.16, cloth: 'grey' },
+      bag: { x: 0.42, z: 0.1, ry: 0.3 }, mat: [0, 0, -0.02], keys: [0, 0, 0.04], mouse: [0.02, 0.02, 0.2], second: -0.06,
+    },
   },
   { // Contact: the laptop stands in a holder, and the drawers are here.
     side: -1, wood: '#7a4d30', keys: ['#e8e2d2', '#f7f4ea', '#2f6f5b'], chair: '#3b3f41', chairAt: [0.68, 0.95, -2.4],
     laptop: { x: 0.6, z: -0.16, ry: 0.3, standing: true },
+    lived: { // This seat is for you: everything tidy, and the one green chair pulled out, facing the visitor
+      chair: { x: 0.12, z: 1.08, turn: 0.2, base: 0.6, lift: 0.02, lean: -0.2, cloth: 'green', arms: true },
+      bag: { x: -0.5, z: -0.04, ry: 0 }, mat: [0, 0, 0], keys: [0, 0, 0], mouse: [0, 0, 0],
+    },
   },
 ];
 
@@ -194,9 +214,9 @@ export function buildDesk(index, screens, floorShadow = true) {
   if (!floorShadow) {
     const floor = T + riser;
     const parts = realParts({
-      T, width: DESK.width, depth: DESK.depth, spec, mainX, under, screens, initials,
+      T, width: DESK.width, depth: DESK.depth, spec, mainX, screens, initials,
       main: { w: MAIN.width, h: MAIN.height, x: mainX, y: mainY, z: MAIN.z, floor },
-      second: { w: 0.56, h: 0.315, x: side * 0.575, y: 1.1 + riser, z: -0.075, ry: -side * 0.42, floor },
+      second: { w: 0.56, h: 0.315, x: side * 0.575, y: 1.1 + riser, z: -0.075, ry: -side * (0.42 + (spec.lived.second ?? 0)), floor },
       curved: curved && { w: CURVED.width, h: CURVED.height, radius: CURVED.radius, x: mainX, y: MAIN.y, z: CURVED.z, floor: T },
     });
     if (spec.globe) parts.push(group([buildGlobe()], [spec.globe.x, T, spec.globe.z], spec.globe.ry));
