@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Draft: /soft scene</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./soft.css" />
+    <!-- Lets this page run on a plain static server too. Vite resolves these itself. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="scroll" tabindex="-1">
+      <main id="track">
+        <section id="hero" aria-labelledby="hero-name">
+          <div class="hero-main">
+            <h1 id="hero-name"></h1>
+          </div>
+          <div class="hero-side">
+            <p id="hero-role"></p>
+            <p id="hero-text"></p>
+            <button type="button" id="hero-cta" class="pill">View projects</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <p id="tag" aria-hidden="true" hidden></p>
+    <button type="button" id="globe" aria-label="Go to /bio" hidden></button>
+
+    <article id="card" hidden>
+      <div class="card-body">
+        <p id="card-number"></p>
+        <h2 id="card-title"></h2>
+        <p id="card-text"></p>
+        <button type="button" id="card-open" class="pill">Open</button>
+      </div>
+    </article>
+
+    <button type="button" id="back" hidden>Back</button>
+    <p id="hint" hidden></p>
+    <nav id="menu" aria-label="Sections" hidden></nav>
+
+    <aside id="panel" aria-label="Draft controls">
+      <div class="group" id="layouts" role="group" aria-label="Layout"></div>
+      <div class="group" id="backs" role="group" aria-label="Background"></div>
+      <div class="group" id="views" role="group" aria-label="View"></div>
+      <div class="group" id="tools" role="group" aria-label="Tools">
+        <button type="button" id="enter"></button>
+        <button type="button" id="free" aria-pressed="false">Free look</button>
+        <button type="button" id="copy" hidden>Copy camera</button>
+        <button type="button" id="hide" title="Press H to show it again">Hide</button>
+      </div>
+    </aside>
+    <p id="toast" role="status"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
