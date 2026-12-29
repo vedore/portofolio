@@ -1,201 +1,115 @@
 # AGENTS.md
 
-## Project overview
+João Vedor's frontend-only portfolio, two HTML pages built by Vite:
 
-This is João Vedor's frontend-only interactive portfolio. It combines a
-scroll-driven React/Three.js microscope scene with a full-screen circular
-"scope" carousel and data-backed portfolio detail pages.
+- `/` (`index.html`, `src/soft/`): four tables in plain Three.js, turned by
+  dragging and entered by clicking.
+- `/bio` (`bio/index.html`, `src/main.jsx`): a scroll-driven microscope scene in
+  React that leads into a circular "scope" carousel with detail pages.
 
-There is no backend, API, authentication, database, router, service worker,
-deployment configuration, or automated test/lint setup in this repository.
+See `README.md` for setup and where to edit content.
 
-## Stack and commands
+React 19 (plain JavaScript), Vite 7, Tailwind CSS 3, React Three Fiber/Drei, npm.
+There is no backend, router, lint, typecheck, CI, or deployment config. Do not
+invent them.
 
-- React 19 with plain JavaScript (`.js` / `.jsx`)
-- Vite 7
-- Tailwind CSS 3 with a small global stylesheet in `src/index.css`
-- Three.js, `@react-three/fiber`, and `@react-three/drei`
-- `@vercel/analytics`
-- npm is the package manager; `package-lock.json` is committed
+## Verify changes
 
 ```bash
-npm install
-npm run dev
 npm run build
-npm run preview
+node --test
 ```
 
-`npm run build` is the required verification after source changes. No `test`,
-`lint`, `typecheck`, or formatter scripts currently exist.
+Both must pass after source changes. For interaction work, also check by hand on
+desktop and mobile. `/`: dragging, table clicks, menu, Back, arrow keys, Escape,
+globe, and opening/closing a page. `/bio`: hero, scrolling, direct navigation,
+arrow keys, scope arrows, scroll meter, and opening/closing a detail page.
 
-## Repository map
+## How `/` works
 
-```text
-src/
-  App.jsx                              # application shell and orchestration
-  main.jsx                              # React mount point
-  index.css                             # global styles and reduced-motion rules
-  config/
-    cameraPath.js                       # desktop/mobile camera coordinates
-    sceneAppearance.js                  # microscope surface profiles and bench dimensions
-    scopeTiming.js                      # hero, scope, camera, and modal timing
-    sceneThemes.js                      # legacy day/night config for unused scene experiments
-  data/
-    ScopeViewSections.data.js           # source of truth for portfolio content
-  hooks/
-    useScrollProgress.js                # container-scroll normalization
-    useScopeProgress.js                 # phase and specimen progress calculations
-    useScrollNavigation.js              # requestAnimationFrame scroll navigation
-  utils/
-    dom.js                              # viewport and interactive-target helpers
-    progress.js                          # shared clamp/easing functions
-    scopeProgress.js                    # section index -> scope progress mapping
-  components/
-    scene/
-      Scene.jsx                         # WebGL detection, Canvas, scene composition
-      ScrollCamera.jsx                  # staged camera choreography
-      MicroscopeModel.jsx               # `/models/microscope.glb` loader
-      MicroscopeChamber.jsx             # laboratory geometry
-      LabBench.jsx                      # grounded bench, contact shading, specimen props
-      WaterfallPlane.jsx                # rate-limited molecular ribbon shader display
-      ThemeTransition.jsx               # warm/cold material and light interpolation
-      Lights.jsx                         # theme-aware scene lighting
-      CameraTuner.jsx                   # development-only orbit controls
-      Environment.jsx                   # locally baked softbox environment reflections
-      SunBeam.jsx, WavePlane.jsx         # currently not rendered by Scene.jsx
-    ui/
-      HeroTitleCard.jsx                 # landing card, direct navigation, theme toggle
-      LensTransition.jsx                # transition from scene to scope
-      ScopeView.jsx                     # circular section carousel
-      ScrollMeter.jsx                   # phase controls, shown after scrolling begins
-      LoadingScreen.jsx                 # Drei asset-loading overlay
-      SectionPage.jsx                   # lazy-loaded accessible detail modal
-      section-pages/                    # About, Projects, Skills, Contact layouts
-public/
-  models/microscope.glb
-  images/1766444787358.jpeg
-  images/jv-simple-white-icon.svg
-  documents/Joao_Vedor_CV.pdf
+1. `src/soft/main.js` builds the scene, draws it, and handles pointer, keyboard,
+   and menu. It draws only when something changes.
+2. `turn.js` is the camera; `stops.js` works out where it rests from `layout.js`.
+3. `desk.js` says what is on each table, `real.js` makes the shapes, and
+   `screens.js` paints the monitors.
+4. The second click on a screen lazy-loads `pages.jsx`, which shows the same
+   `SectionPage` as `/bio`.
+
+## How `/bio` works
+
+1. `src/App.jsx` owns the scroll container, hero, keyboard navigation, and modal
+   state. The body does not scroll; the container does.
+2. `useScrollProgress` turns container scroll into one smoothed progress value.
+3. `useScopeProgress` derives phases, fades, lens entry, and scope progress.
+   `useScrollNavigation` maps UI actions back to `scrollTop` and snaps the scope
+   to a specimen when scrolling stops.
+4. `Scene` renders the microscope. `ScrollCamera` moves the camera,
+   `LensTransition` darkens the view, then `ScopeView` takes over.
+5. Opening a card lazy-loads `SectionPage`, which picks a layout from
+   `section.layout`.
+
+Pure math lives in `src/utils/`, with tests beside it.
+
+## Where things belong
+
+- Portfolio content: `src/data/ScopeViewSections.data.js`. Treat names, links,
+  contact details, and biography as facts; confirm before changing them. Asset
+  paths start with `/`.
+- Camera positions: `src/config/cameraPath.js`.
+- Scroll, fade, and modal timing: `src/config/scopeTiming.js`. Never duplicate
+  these values locally.
+- Microscope surfaces and bench size: `src/config/sceneAppearance.js`.
+- Detail-page motion: `section-pages/DetailPageElements.jsx` and `src/index.css`.
+- A new section needs data first; add a layout and `SectionPage` case only if
+  `DefaultSectionPage` does not fit.
+
+## Rules
+
+- Do not commit `dist/`, `node_modules/`, or `.env*`.
+
+For `/`:
+
+- Without WebGL2 it sends the visitor to `/bio/`, which has a fallback.
+- Chairs share no material with the tables: the name covers chairs, not tables.
+- Keep keyboard support, `prefers-reduced-motion`, and the DPR limits.
+
+For `/bio`:
+
+- Scroll through `scrollContainerRef`, never `window.scrollTo`.
+- Keep `frameloop="demand"`. Anything animated must call `invalidate()` while it
+  needs frames.
+- Keep the DPR limits (1.5 desktop, 1 mobile) and no shadow map on mobile.
+  Desktop shadows are baked once; re-bake if geometry or lights start moving.
+- Scene themes are `warm` and `cold`. They alternate on a timer that stops for
+  hidden tabs and reduced motion.
+- `MicroscopeModel` matches materials in `microscope.glb` by name. Check those
+  names before replacing the model.
+- Keep the plain-background fallback for browsers without WebGL2.
+- Keep `ScopeView`'s memo comparison and quantized progress.
+- Keep keyboard support (arrows/Space change phase, Escape closes a page, the
+  meter is a slider), visible focus styles, and `prefers-reduced-motion`.
+- `VITE_ENABLE_ORBIT=true` swaps `ScrollCamera` for `CameraTuner`. It is the only
+  environment variable. Outside that mode, `c` logs the camera position.
+
+Timing is coupled: changing `cameraPath.js`, `scopeTiming.js`, `ScrollCamera`,
+`LensTransition`, `ScopeView`, or the scroll hooks usually shifts the others, so
+recheck the whole journey.
+
+## Task tracking (beads)
+
+Track multi-step or follow-up work with `bd`, not Markdown TODO lists. Skip it
+for small one-off edits. If `bd` is not installed, say so and carry on.
+
+```bash
+bd ready                                   # unblocked work
+bd create "Title" -t task -p 2 -d "Why"    # types: task, bug, feature, epic
+bd update <id> --claim                     # start
+bd close <id> --reason "What changed"      # finish
 ```
 
-## Runtime flow
-
-1. `src/main.jsx` mounts `App`.
-2. `App` creates the scroll container and passes it to `useScrollProgress`.
-   The document body is intentionally non-scrollable; the inner app container
-   owns vertical scrolling.
-3. `useScopeProgress` translates hero scroll progress into navigation phases,
-   `scopeProgress`, and the hero-card fade. `useScrollNavigation` maps UI
-   actions back to container `scrollTop` using `requestAnimationFrame`.
-4. `Scene` renders a demand-driven `<Canvas>` when WebGL is available; when it
-   is not, it renders a static fallback gradient.
-5. `ScrollCamera` interpolates through the configured start, mid, end, and
-   scope-entry positions. `LensTransition` and `ScopeView` take over near the
-   scope entry.
-6. Scope cards are built from `ScopeViewSections.data.js`. Arrow buttons,
-   keyboard navigation, the hero links, and the scroll meter all use the same
-   phase/progress calculations.
-7. Opening a card lazily loads `SectionPage`, which renders the layout named by
-   `section.layout` (`about`, `projects`, `skills`, or `contact`). Escape and
-   the Close button dismiss the modal.
-
-## Source-of-truth rules
-
-- Portfolio copy, assets, links, contact details, project entries, skills, and
-  layout-specific data belong in `src/data/ScopeViewSections.data.js`.
-- Add a new section by updating that data first, then adding a layout and a
-  `SectionPage` switch case only when its presentation genuinely differs from
-  `DefaultSectionPage`.
-- Camera positions live only in `src/config/cameraPath.js`.
-- Scroll, scope, fade, and modal constants live in `src/config/scopeTiming.js`.
-  These values are consumed across hooks and components; do not duplicate them
-  locally.
-- Shared section page motion primitives belong in
-  `section-pages/DetailPageElements.jsx` and their CSS in `src/index.css`.
-- The active theme values are `warm` and `cold`. They are implemented by
-  `ThemeTransition.jsx`, `Lights.jsx`, `MicroscopeChamber.jsx`, and
-  `WaterfallPlane.jsx`.
-
-## Interaction and performance constraints
-
-- Preserve the custom scroll container. Do not change navigation to
-  `window.scrollTo`; all scroll math depends on `scrollContainerRef`.
-- `Scene` uses `frameloop="demand"` in production. Animated components must
-  call Fiber's `invalidate()` while they need another frame. Do not switch to
-  an always-running render loop without measuring the impact.
-- The molecular display requests frames at 24Hz on desktop and 12Hz on mobile;
-  its timer stops for reduced motion, hidden tabs, and the opaque scope view.
-- Desktop uses one baked shadow map and a DPR ceiling of 1.5. Mobile uses DPR 1
-  and static contact shading without a shadow map. Re-bake shadows if geometry
-  or light positions become animated; currently only the camera moves.
-- `Environment.jsx` generates reflections locally once with `RoomEnvironment`.
-  No remote HDR is required. The microscope clones cached GLB materials before
-  applying the surface-specific profiles in `sceneAppearance.js`.
-- Keep development camera controls behind `VITE_ENABLE_ORBIT=true`. In this
-  mode, `CameraTuner` replaces `ScrollCamera` and pointer interactions are
-  deliberately enabled for the Canvas.
-- `ScrollCamera` logs current progress/camera/target on the `c` key for tuning.
-- The scope carousel is memoized and quantizes its progress updates. Preserve
-  the custom comparison unless profiling demonstrates a regression-free reason
-  to change it.
-- Keep the WebGL fallback in `Scene.jsx`; it is the functional non-WebGL path.
-- Preserve keyboard behavior: arrows/space advance phases outside interactive
-  elements, Escape closes an open detail dialog, and the scroll meter exposes
-  slider keyboard controls on desktop.
-- Preserve `prefers-reduced-motion` support in `src/index.css` and visible
-  focus styles on interactive controls.
-
-## Sensitive tuning points
-
-Do not casually alter these without manually exercising desktop and mobile
-navigation from start through every scope section:
-
-- `src/config/cameraPath.js`
-- `src/config/scopeTiming.js`
-- camera movement bands in `src/components/scene/ScrollCamera.jsx`
-- scope-card transition calculations in `src/components/ui/ScopeView.jsx`
-- `LensTransition.jsx` thresholds/opacity behavior
-- `SectionPage` transition timing and its matching `App` close timeout
-- the `scrollContainerRef` flow in the three scroll hooks
-
-Changing one threshold often changes perceived timing elsewhere. Update the
-shared config and verify direct navigation, meter scrubbing, arrow-key movement,
-scope arrows, and modal open/close behavior together.
-
-## Assets and external links
-
-- The microscope is loaded at runtime from `/models/microscope.glb`; do not
-  rename or replace it without checking its geometry/material assumptions in
-  `MicroscopeModel.jsx`.
-- Public asset paths in section data must start with `/` because Vite serves
-  `public/` at the application root.
-- Treat portfolio URLs, email addresses, CV paths, and public biographical copy
-  as user-facing facts. Confirm them before changing them.
-- Avoid committing generated `dist/`, dependency directories, or `.env*` files.
-  The project ignores them. `VITE_ENABLE_ORBIT` is the only environment value
-  currently read by source code.
-
-## Known repository state
-
-- `src/config/sceneThemes.js`, `SunBeam.jsx`, and `WavePlane.jsx`
-  remain tracked but are not imported by the active
-  `Scene.jsx` composition. Do not treat them as live rendering paths without
-  wiring and verifying them.
-- `SCENE_THEMES` uses legacy `day`/`night` names, while the active theme system
-  uses `warm`/`cold`; they are separate systems.
-- The latest recorded work changed the landing page to an SVG title cutout with
-  high-contrast content panels and delays `ScrollMeter` until the user has
-  begun scrolling. Keep that intent intact unless deliberately redesigning the
-  landing experience.
-
-## Safe change workflow
-
-1. Read `App.jsx`, the relevant hook/config/data file, and the component being
-   changed before editing.
-2. Prefer a data or config change over hardcoding a new value in a component.
-3. For interaction work, verify the whole path rather than one isolated state:
-   initial hero, theme toggle, direct navigation, scrolling, scope arrows,
-   keyboard navigation, scroll meter, modal open/close, and mobile layout.
-4. Run `npm run build` and inspect the output for warnings/errors.
-5. Do not invent backend, deployment, analytics, auth, CI, or test details;
-   they are not present in this repository.
+- `bd prime` prints the full workflow. Avoid `bd edit`; it opens an editor.
+- The database in `.beads/embeddeddolt/` is git-ignored. Commit the other
+  `.beads/` files.
+- The GitHub repo is public, so `dolt.local-only` is on to keep issues private.
+  Do not turn it off or run `bd dolt push` unless asked.
+- Commit or push only when asked.
