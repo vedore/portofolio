@@ -171,7 +171,8 @@ function setup(keep) {
   built.forEach((entry) => { entry.baked.visible = entry === current; });
   const white = Boolean(current.layout.white);
   if (turns() && !name) {
-    name = createName(about.name, $('hero-job').textContent);
+    $('badge').textContent = $('hero-job').textContent;
+    name = createName(about.name, $('badge'));
     scene.add(name.mesh);
   }
   if (name) name.mesh.visible = turns();

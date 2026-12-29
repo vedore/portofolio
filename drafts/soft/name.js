@@ -1,18 +1,17 @@
-// The name and the job below it, flat like a poster, in the same place of the window whichever way the scene turns.
-// The name covers the chairs, and the tables with everything on and under them cover the name. The job covers it all.
+// The name, flat like a poster, in the same place of the window whichever way the scene turns. It covers the chairs,
+// and the tables with everything on and under them cover it. The job is a badge of the page, above the scene.
 import * as THREE from 'three';
 import { Font } from 'three/addons/loaders/FontLoader.js';
 import { letters } from './letters.js';
 
 const INK = '#0d1716';
-const GREEN = '#4fa882';
 const TIGHT = -0.045; // space between the name's letters, in letter sizes
-const KERN = { oã: 0.01, Ve: -0.058, ft: -0.038, tw: 0.018, wa: -0.002, re: -0.022 }; // Inter's own corrections for these pairs
+const KERN = { oã: 0.01, Ve: -0.058 }; // Inter's own corrections for these pairs
 const CAP = 0.7275; // height of a capital, in letter sizes
 // Parts of the window. `up` is the middle of the name's capitals, from 0 at the centre to 1 at the top.
 const PLACE = { width: 0.44, widthPortrait: 0.85, up: 0.38, upPortrait: 0.218 };
-// The line below: its size and the space above it, in letter sizes of the name, and the least size in pixels.
-const JOB = { size: 0.24, gap: 0.2, least: 16, tight: -0.015 };
+// The badge below: its letters and the space above them, in letter sizes of the name, and the least size in pixels.
+const JOB = { size: 0.24, gap: 0.26, least: 16 };
 const AWAY = 36; // metres from the camera; any distance looks the same
 
 // Marks every pixel this material covers, even behind a chair. The name is not drawn there.
@@ -44,30 +43,32 @@ function line(text, tight, ink) {
   return { mesh: new THREE.Mesh(sheet, ink), width: max.x - min.x };
 }
 
-export function createName(text, job) {
+export function createName(text, badge) {
   // See-through things are drawn after the solid ones, so by then the tables have left their marks.
-  const flat = (color, marks) => new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...marks });
-  const inks = [flat(INK, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc }), flat(GREEN)];
-  const name = line(text, TIGHT, inks[0]);
-  const below = line(job, JOB.tight, inks[1]);
-  below.mesh.renderOrder = 4; // over everything, the tables too: after the shadows and the glass globe
-  const mesh = new THREE.Group().add(name.mesh, below.mesh);
+  const ink = new THREE.MeshBasicMaterial({
+    color: INK, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc,
+  });
+  const { mesh, width: letterWidth } = line(text, TIGHT, ink);
+  const spot = new THREE.Vector3();
   return {
     mesh,
     place(camera, amount) {
       mesh.visible = amount > 0;
+      badge.hidden = !mesh.visible;
       if (!mesh.visible) return;
       const high = 2 * Math.tan((camera.fov * Math.PI) / 360) * AWAY; // what the window shows at that distance
       const width = high * (camera.aspect < 1 ? PLACE.widthPortrait * camera.aspect : PLACE.width * Math.min(1.6, camera.aspect));
-      const size = width / name.width;
-      const jobSize = Math.max(size * JOB.size, (high * JOB.least) / innerHeight);
+      const size = width / letterWidth;
       const up = camera.aspect < 1 ? PLACE.upPortrait : PLACE.up;
-      name.mesh.scale.setScalar(size);
-      below.mesh.scale.setScalar(jobSize);
-      below.mesh.position.y = -size * JOB.gap - jobSize * CAP;
+      mesh.scale.setScalar(size);
       mesh.quaternion.copy(camera.quaternion);
       mesh.position.set(0, (up * high - CAP * size) / 2, -AWAY).applyQuaternion(camera.quaternion).add(camera.position);
-      for (const ink of inks) ink.opacity = amount;
+      mesh.updateMatrixWorld();
+      ink.opacity = amount;
+
+      const jobSize = Math.max(size * JOB.size, (high * JOB.least) / innerHeight);
+      spot.set(0, -JOB.gap - (jobSize * CAP) / 2 / size, 0).applyMatrix4(mesh.matrixWorld).project(camera);
+      Object.assign(badge.style, { left: `${((spot.x + 1) / 2) * innerWidth}px`, top: `${((1 - spot.y) / 2) * innerHeight}px`, fontSize: `${(jobSize / high) * innerHeight}px`, opacity: amount });
     },
   };
 }

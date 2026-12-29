@@ -110,12 +110,24 @@ body.turn #scroll { overflow: hidden; touch-action: none; cursor: grab; }
 body.turn #scroll.over { cursor: pointer; }
 body.turn #scroll.drag { cursor: grabbing; }
 body.turn #hero { user-select: none; -webkit-user-select: none; }
-/* The name and the job are drawn in the scene, so here they are only for screen readers. */
-body:not(.turn) #hero-job, body.turn #hero-role, body.turn #hero-text { display: none; }
-body.turn #hero .pill { margin-top: 0; }
+/* The job, just below the name. name.js puts its middle in place and sets its size and fade. */
+.badge {
+  position: fixed; z-index: 10; /* above the canvas */
+  translate: -50% -50%; margin: 0; padding: 0.35em 1.1em; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
+  color: var(--ink); font-weight: 600; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap;
+  pointer-events: none; /* drags and clicks go through to the scene */
+  animation: float 5s ease-in-out infinite;
+}
+@keyframes float { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .badge { animation: none; } }
+body:not(.turn) .badge { display: none; }
+/* The name is drawn in the scene and the job is the badge, so here they are only for screen readers. */
+body:not(.turn) #hero-job, body.turn #hero .hero-side { display: none; }
 body.turn #hero .hero-main { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* The button stands in the top right corner, clear of the name. */
-body.turn #hero .hero-side { grid-column: 2; max-width: none; margin-top: 0; text-align: right; }
 /* Clicks on the globe are found in the scene itself, so a drag can start on it too. */
 body.turn #globe { pointer-events: none; }
 body.clean #menu { bottom: 22px; }
