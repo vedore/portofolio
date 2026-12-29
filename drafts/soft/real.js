@@ -143,6 +143,21 @@ function chair(turn) {
   ], [0, 0, 0], turn);
 }
 
+// The name is drawn over the chairs but not over the tables, so chairs share no material with them.
+const chairMaterials = new Map();
+function ownMaterials(seat) {
+  seat.traverse((node) => {
+    if (!node.isMesh) return;
+    if (!chairMaterials.has(node.material)) {
+      const own = node.material.clone();
+      own.userData.chair = true;
+      chairMaterials.set(node.material, own);
+    }
+    node.material = chairMaterials.get(node.material);
+  });
+  return seat;
+}
+
 function backpack(cloth) {
   // Wider at the bottom, and sinking into itself a little.
   const sag = (v) => {
@@ -280,7 +295,7 @@ export function realParts({ T, width, depth, spec, mainX, main, second, curved, 
     at(slab(0.8, 0.31, 0.003, 0.008, MAT, 0.0008), [mainX + 0.05, T, 0.2]),
     group([keyboard(...spec.keys)], [mainX, T + 0.003, 0.2]),
     group([mouse(spec.keys[1])], [mainX + 0.29, T + 0.003, 0.2], -0.1),
-    group([chair(spec.chairAt[2])], [spec.chairAt[0], 0, spec.chairAt[1]]),
+    group([ownMaterials(chair(spec.chairAt[2]))], [spec.chairAt[0], 0, spec.chairAt[1]]),
     ...(curved ? [curvedMonitor(curved, screens.main)] : [monitor(main.w, main.h, screens.main, main), monitor(second.w, second.h, screens.second, second)]),
     spec.bag ? group([backpack(BAGS[spec.bag.cloth])], [under, 0, 0.02], spec.bag.ry) : group([drawers()], [under, 0, -0.04]),
     group([spec.laptop.standing ? standingLaptop(initials) : laptop(initials)], [spec.laptop.x, T, spec.laptop.z], spec.laptop.ry),

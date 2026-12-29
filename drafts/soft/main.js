@@ -8,6 +8,7 @@ import { softFloor } from './floor.js';
 import { GLOBE } from './globe.js';
 import { bake, canvasTexture } from './kit.js';
 import { layouts } from './layouts.js';
+import { createName, hidesName } from './name.js';
 import { buildRoom, city } from './room.js';
 import { whenLoaded } from './real.js';
 import { createScreens, sections } from './screens.js';
@@ -31,7 +32,7 @@ const state = {
 /* ---------- Scene ---------- */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
+  renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true, stencil: true });
 } catch {
   toast('This browser has no WebGL2, so the draft cannot be shown.');
   throw new Error('WebGL2 is not available');
@@ -133,6 +134,7 @@ function getLayout(name) {
     });
     if (layout.room) root.add(buildRoom(layout.room));
     const { baked, solids } = bake(root);
+    if (layout.turn) baked.children.forEach(({ material }) => { if (!material.userData.chair) hidesName(material); });
     if (layout.white) {
       const shadows = [
         softFloor(renderer, baked),
@@ -159,6 +161,7 @@ function getLayout(name) {
 let journey; // the scroll journey of the older layouts
 let current;
 const turn = createTurn(); // the camera of the layout you turn and click
+let name; // João's name, behind the tables and in front of the chairs, in the layout you turn
 const turns = () => Boolean(current?.layout.turn);
 const viewId = () => (turns() ? (turn.desk === null ? 'far' : `${turn.close ? 'inside' : 'desk'}-${turn.desk + 1}`) : nearestStop()?.id);
 const viewHeight = () => scroller.clientHeight || 1;
@@ -167,6 +170,11 @@ function setup(keep) {
   current = getLayout(state.layout);
   built.forEach((entry) => { entry.baked.visible = entry === current; });
   const white = Boolean(current.layout.white);
+  if (turns() && !name) {
+    name = createName(about.name);
+    scene.add(name.mesh);
+  }
+  if (name) name.mesh.visible = turns();
   day.visible = !white;
   studio.visible = white;
   scene.background = white ? backdrop() : new THREE.Color('#bfd9e8');
@@ -268,6 +276,8 @@ function draw(now) {
   if (turns()) {
     const moving = !state.free && drawTurn(now, Math.min((now - last) / 1000, 0.05));
     last = now;
+    camera.updateMatrixWorld();
+    name.place(camera, smoothstep(fades.hero));
     placeGlobe();
     renderer.render(scene, camera);
     if (moving) invalidate();

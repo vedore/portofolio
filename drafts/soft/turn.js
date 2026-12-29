@@ -194,6 +194,7 @@ export function createTurn() {
     get desk() { return at === null ? null : at >> 1; },
     get close() { return at !== null && at % 2 === 1; },
     get pose() { return pose; },
+    get middle() { return middle; },
     // 0 at the start of a flight, 1 at rest.
     get arrived() { return flight ? flight.t : 1; },
   };

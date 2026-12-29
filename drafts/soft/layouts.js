@@ -19,10 +19,10 @@ export const layouts = {
     white: true,
     // Turned by dragging and entered by clicking a screen, instead of scrolling.
     turn: true,
-    // Looks at the middle of the tables, so they stay in the middle of the screen while the scene turns.
-    far: { pos: [-8.05, 4.41, 7.94], look: [0, 0.62, 0], fov: 35 },
+    // Turns around the middle of what you see. The chairs stand towards one end, so that is 20 cm from the tables' own middle.
+    far: { pos: [-8.25, 4.41, 7.94], look: [-0.2, 0.62, 0], fov: 35 },
     portrait: {
-      far: { pos: [-8.08, 4.52, 8.0], look: [0, 0.62, 0], fov: 48 },
+      far: { pos: [-8.28, 4.52, 8.0], look: [-0.2, 0.62, 0], fov: 48 },
     },
   },
   carousel: {
