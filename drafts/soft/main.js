@@ -183,6 +183,7 @@ function setup(keep) {
   renderer.toneMappingExposure = white ? 1 : 1.15;
   document.body.classList.toggle('white', white);
   renderer.shadowMap.needsUpdate = true;
+  shownView = null; // the panel and the address belong to the new layout
   resize(keep, true);
 }
 
