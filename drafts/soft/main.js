@@ -161,7 +161,6 @@ function getLayout(name) {
 let journey; // the scroll journey of the older layouts
 let current;
 const turn = createTurn(); // the camera of the layout you turn and click
-let taken = 0; // the part of the window above the name that the button fills
 let name; // João's name, behind the tables and in front of the chairs, in the layout you turn
 const turns = () => Boolean(current?.layout.turn);
 const viewId = () => (turns() ? (turn.desk === null ? 'far' : `${turn.close ? 'inside' : 'desk'}-${turn.desk + 1}`) : nearestStop()?.id);
@@ -197,7 +196,6 @@ function resize(keep = viewId(), fresh = false) {
     journey = null;
     $('track').style.height = '100%';
     $('hero').dataset.place = current.layout.hero;
-    taken = $('hero-cta').getBoundingClientRect().bottom / h;
     turn.fit(createStops(current.layout, current.desks, camera.aspect, 'full'), camera.aspect, fresh);
     if (fresh) turn.go(stopOf(keep), true);
     snap = true;
@@ -280,7 +278,7 @@ function draw(now) {
     const moving = !state.free && drawTurn(now, Math.min((now - last) / 1000, 0.05));
     last = now;
     camera.updateMatrixWorld();
-    name.place(camera, state.free ? 0 : smoothstep(fades.name), taken);
+    name.place(camera, state.free ? 0 : smoothstep(fades.name));
     placeGlobe();
     renderer.render(scene, camera);
     if (moving) invalidate();
